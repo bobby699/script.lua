@@ -1,6 +1,5 @@
-
 -- POO ADMIN MENU
--- LocalScript in StarterPlayerScripts
+-- LocalScript inside StarterPlayerScripts
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
@@ -14,9 +13,11 @@ gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local flying = false
-local speed = 50
+local flySpeed = 50
 local walkSpeed = 16
 local jumpPower = 50
+local flyVelocity
+local flyAttachment
 
 local function corner(obj, radius)
     local c = Instance.new("UICorner")
@@ -49,7 +50,6 @@ open.Activated:Connect(function()
     menu.Visible = not menu.Visible
 end)
 
--- TITLE
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1,0,0,45)
 title.BackgroundTransparency = 1
@@ -73,15 +73,9 @@ local function makeButton(text, y)
     return b
 end
 
--- FLY
 local flyButton = makeButton("FLY: OFF", 50)
 
-flyButton.Activated:Connect(function()
-    flying = not flying
-    flyButton.Text = flying and "FLY: ON" or "FLY: OFF"
-end)
-
--- SLIDERS
+-- SLIDER CREATOR
 local function makeSlider(name, y, maxValue, default, callback)
     local label = Instance.new("TextLabel")
     label.Size = UDim2.new(0.85,0,0,22)
@@ -114,7 +108,6 @@ local function makeSlider(name, y, maxValue, default, callback)
             (input.Position.X - bar.AbsolutePosition.X) /
             bar.AbsoluteSize.X, 0, 1
         )
-
         local value = math.floor(percent * maxValue)
         fill.Size = UDim2.new(percent,0,1,0)
         label.Text = name .. ": " .. value
@@ -162,12 +155,26 @@ makeSlider("JUMP POWER", 185, 60, 50, function(value)
 end)
 
 -- CAMERA FLY
-local flyConnection
+local function stopFly()
+    if flyVelocity then
+        flyVelocity:Destroy()
+        flyVelocity = nil
+    end
+
+    if flyAttachment then
+        flyAttachment:Destroy()
+        flyAttachment = nil
+    end
+
+    local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+    if hum then
+        hum.PlatformStand = false
+        hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+    end
+end
 
 local function startFly()
-    if flyConnection then
-        flyConnection:Disconnect()
-    end
+    stopFly()
 
     local character = player.Character
     local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -177,38 +184,41 @@ local function startFly()
 
     hum.PlatformStand = true
 
-    flyConnection = RunService.RenderStepped:Connect(function()
-        if not flying or not root.Parent then return end
+    flyAttachment = Instance.new("Attachment")
+    flyAttachment.Parent = root
 
-        local camera = workspace.CurrentCamera
-        local direction = hum.MoveDirection
-
-        local velocity = Vector3.zero
-
-        if direction.Magnitude > 0 then
-            velocity = camera.CFrame.LookVector * speed
-        end
-
-        root.AssemblyLinearVelocity = velocity
-    end)
+    flyVelocity = Instance.new("LinearVelocity")
+    flyVelocity.Attachment0 = flyAttachment
+    flyVelocity.RelativeTo = Enum.ActuatorRelativeTo.World
+    flyVelocity.MaxForce = math.huge
+    flyVelocity.VectorVelocity = Vector3.zero
+    flyVelocity.Parent = root
 end
 
-local function stopFly()
-    if flyConnection then
-        flyConnection:Disconnect()
-        flyConnection = nil
-    end
+RunService.RenderStepped:Connect(function()
+    if not flying or not flyVelocity then return end
 
     local character = player.Character
     local hum = character and character:FindFirstChildOfClass("Humanoid")
 
-    if hum then
-        hum.PlatformStand = false
-        hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+    if not hum then return end
+
+    local camera = workspace.CurrentCamera
+    local move = hum.MoveDirection
+
+    local direction = Vector3.zero
+
+    if move.Magnitude > 0 then
+        direction = camera.CFrame.LookVector * move.Magnitude
     end
-end
+
+    flyVelocity.VectorVelocity = direction * flySpeed
+end)
 
 flyButton.Activated:Connect(function()
+    flying = not flying
+    flyButton.Text = flying and "FLY: ON" or "FLY: OFF"
+
     if flying then
         startFly()
     else
@@ -218,12 +228,7 @@ end)
 
 player.CharacterAdded:Connect(function(character)
     flying = false
-
-    if flyConnection then
-        flyConnection:Disconnect()
-        flyConnection = nil
-    end
-
+    stopFly()
     flyButton.Text = "FLY: OFF"
 
     task.wait(1)
