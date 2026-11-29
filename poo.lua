@@ -1,5 +1,5 @@
 
--- POO MOBILE ADMIN MENU
+-- POO ADMIN MENU
 -- LocalScript in StarterPlayerScripts
 
 local Players = game:GetService("Players")
@@ -14,8 +14,6 @@ gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local flying = false
-local up = false
-local down = false
 local speed = 50
 local walkSpeed = 16
 local jumpPower = 50
@@ -26,7 +24,7 @@ local function corner(obj, radius)
     c.Parent = obj
 end
 
--- POO OPEN BUTTON
+-- OPEN BUTTON
 local open = Instance.new("TextButton")
 open.Size = UDim2.fromOffset(65, 65)
 open.Position = UDim2.new(0, 20, 0.5, -32)
@@ -38,10 +36,10 @@ open.BackgroundColor3 = Color3.fromRGB(130,75,35)
 open.Parent = gui
 corner(open, 100)
 
--- MAIN MENU
+-- MENU
 local menu = Instance.new("Frame")
-menu.Size = UDim2.fromOffset(290, 340)
-menu.Position = UDim2.new(0.5, -145, 0.5, -170)
+menu.Size = UDim2.fromOffset(290, 285)
+menu.Position = UDim2.new(0.5, -145, 0.5, -142)
 menu.BackgroundColor3 = Color3.fromRGB(30,30,35)
 menu.Visible = false
 menu.Parent = gui
@@ -51,6 +49,7 @@ open.Activated:Connect(function()
     menu.Visible = not menu.Visible
 end)
 
+-- TITLE
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1,0,0,45)
 title.BackgroundTransparency = 1
@@ -60,7 +59,6 @@ title.TextSize = 21
 title.Font = Enum.Font.GothamBold
 title.Parent = menu
 
--- BUTTON CREATOR
 local function makeButton(text, y)
     local b = Instance.new("TextButton")
     b.Size = UDim2.new(0.85,0,0,38)
@@ -78,35 +76,12 @@ end
 -- FLY
 local flyButton = makeButton("FLY: OFF", 50)
 
--- MOBILE UP/DOWN
-local upButton = makeButton("UP", 95)
-local downButton = makeButton("DOWN", 140)
-
-local function hold(button, callback)
-    button.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.Touch
-        or input.UserInputType == Enum.UserInputType.MouseButton1 then
-            callback(true)
-        end
-    end)
-
-    button.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.Touch
-        or input.UserInputType == Enum.UserInputType.MouseButton1 then
-            callback(false)
-        end
-    end)
-end
-
-hold(upButton, function(v) up = v end)
-hold(downButton, function(v) down = v end)
-
 flyButton.Activated:Connect(function()
     flying = not flying
     flyButton.Text = flying and "FLY: ON" or "FLY: OFF"
 end)
 
--- SLIDER CREATOR
+-- SLIDERS
 local function makeSlider(name, y, maxValue, default, callback)
     local label = Instance.new("TextLabel")
     label.Size = UDim2.new(0.85,0,0,22)
@@ -171,13 +146,13 @@ local function makeSlider(name, y, maxValue, default, callback)
     end)
 end
 
-makeSlider("WALKSPEED", 195, 90, 16, function(value)
+makeSlider("WALKSPEED", 110, 90, 16, function(value)
     walkSpeed = value
     local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
     if hum then hum.WalkSpeed = value end
 end)
 
-makeSlider("JUMP POWER", 260, 60, 50, function(value)
+makeSlider("JUMP POWER", 185, 60, 50, function(value)
     jumpPower = value
     local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
     if hum then
@@ -186,38 +161,79 @@ makeSlider("JUMP POWER", 260, 60, 50, function(value)
     end
 end)
 
--- FLY MOVEMENT
-RunService.RenderStepped:Connect(function()
-    if not flying then return end
+-- CAMERA FLY
+local flyConnection
+
+local function startFly()
+    if flyConnection then
+        flyConnection:Disconnect()
+    end
 
     local character = player.Character
     local root = character and character:FindFirstChild("HumanoidRootPart")
     local hum = character and character:FindFirstChildOfClass("Humanoid")
 
-    if root and hum then
+    if not root or not hum then return end
+
+    hum.PlatformStand = true
+
+    flyConnection = RunService.RenderStepped:Connect(function()
+        if not flying or not root.Parent then return end
+
+        local camera = workspace.CurrentCamera
         local direction = hum.MoveDirection
-        local vertical = 0
 
-        if up then vertical = speed end
-        if down then vertical = -speed end
+        local velocity = Vector3.zero
 
-        root.AssemblyLinearVelocity =
-            direction * speed + Vector3.new(0, vertical, 0)
+        if direction.Magnitude > 0 then
+            velocity = camera.CFrame.LookVector * speed
+        end
+
+        root.AssemblyLinearVelocity = velocity
+    end)
+end
+
+local function stopFly()
+    if flyConnection then
+        flyConnection:Disconnect()
+        flyConnection = nil
+    end
+
+    local character = player.Character
+    local hum = character and character:FindFirstChildOfClass("Humanoid")
+
+    if hum then
+        hum.PlatformStand = false
+        hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+    end
+end
+
+flyButton.Activated:Connect(function()
+    if flying then
+        startFly()
+    else
+        stopFly()
     end
 end)
 
 player.CharacterAdded:Connect(function(character)
+    flying = false
+
+    if flyConnection then
+        flyConnection:Disconnect()
+        flyConnection = nil
+    end
+
+    flyButton.Text = "FLY: OFF"
+
     task.wait(1)
+
     local hum = character:FindFirstChildOfClass("Humanoid")
     if hum then
         hum.WalkSpeed = walkSpeed
         hum.UseJumpPower = true
         hum.JumpPower = jumpPower
     end
-    flying = false
-    up = false
-    down = false
-    flyButton.Text = "FLY: OFF"
 end)
 
 print("POO ADMIN LOADED")
