@@ -1,3 +1,4 @@
+
 -- POO ADMIN MENU
 -- LocalScript inside StarterPlayerScripts
 
@@ -16,8 +17,11 @@ local flying = false
 local flySpeed = 50
 local walkSpeed = 16
 local jumpPower = 50
-local flyVelocity
-local flyAttachment
+
+local attachment
+local velocity
+local orientation
+local flyConnection
 
 local function corner(obj, radius)
     local c = Instance.new("UICorner")
@@ -37,10 +41,10 @@ open.BackgroundColor3 = Color3.fromRGB(130,75,35)
 open.Parent = gui
 corner(open, 100)
 
--- MENU
+-- MAIN MENU
 local menu = Instance.new("Frame")
-menu.Size = UDim2.fromOffset(290, 285)
-menu.Position = UDim2.new(0.5, -145, 0.5, -142)
+menu.Size = UDim2.fromOffset(290, 350)
+menu.Position = UDim2.new(0.5, -145, 0.5, -175)
 menu.BackgroundColor3 = Color3.fromRGB(30,30,35)
 menu.Visible = false
 menu.Parent = gui
@@ -73,6 +77,7 @@ local function makeButton(text, y)
     return b
 end
 
+-- FLY BUTTON
 local flyButton = makeButton("FLY: OFF", 50)
 
 -- SLIDER CREATOR
@@ -108,6 +113,7 @@ local function makeSlider(name, y, maxValue, default, callback)
             (input.Position.X - bar.AbsolutePosition.X) /
             bar.AbsoluteSize.X, 0, 1
         )
+
         local value = math.floor(percent * maxValue)
         fill.Size = UDim2.new(percent,0,1,0)
         label.Text = name .. ": " .. value
@@ -139,13 +145,13 @@ local function makeSlider(name, y, maxValue, default, callback)
     end)
 end
 
-makeSlider("WALKSPEED", 110, 90, 16, function(value)
+makeSlider("WALKSPEED", 100, 90, 16, function(value)
     walkSpeed = value
     local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
     if hum then hum.WalkSpeed = value end
 end)
 
-makeSlider("JUMP POWER", 185, 60, 50, function(value)
+makeSlider("JUMP POWER", 170, 60, 50, function(value)
     jumpPower = value
     local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
     if hum then
@@ -154,25 +160,32 @@ makeSlider("JUMP POWER", 185, 60, 50, function(value)
     end
 end)
 
--- CAMERA FLY
+makeSlider("FLY SPEED", 240, 150, 50, function(value)
+    flySpeed = math.max(1, value)
+end)
+
+-- CLEANUP FLY
 local function stopFly()
-    if flyVelocity then
-        flyVelocity:Destroy()
-        flyVelocity = nil
+    if flyConnection then
+        flyConnection:Disconnect()
+        flyConnection = nil
     end
 
-    if flyAttachment then
-        flyAttachment:Destroy()
-        flyAttachment = nil
-    end
+    if velocity then velocity:Destroy() velocity = nil end
+    if orientation then orientation:Destroy() orientation = nil end
+    if attachment then attachment:Destroy() attachment = nil end
 
-    local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+    local character = player.Character
+    local hum = character and character:FindFirstChildOfClass("Humanoid")
+
     if hum then
         hum.PlatformStand = false
+        hum.AutoRotate = true
         hum:ChangeState(Enum.HumanoidStateType.GettingUp)
     end
 end
 
+-- START FLY
 local function startFly()
     stopFly()
 
@@ -183,37 +196,65 @@ local function startFly()
     if not root or not hum then return end
 
     hum.PlatformStand = true
+    hum.AutoRotate = false
 
-    flyAttachment = Instance.new("Attachment")
-    flyAttachment.Parent = root
+    attachment = Instance.new("Attachment")
+    attachment.Parent = root
 
-    flyVelocity = Instance.new("LinearVelocity")
-    flyVelocity.Attachment0 = flyAttachment
-    flyVelocity.RelativeTo = Enum.ActuatorRelativeTo.World
-    flyVelocity.MaxForce = math.huge
-    flyVelocity.VectorVelocity = Vector3.zero
-    flyVelocity.Parent = root
+    velocity = Instance.new("LinearVelocity")
+    velocity.Attachment0 = attachment
+    velocity.RelativeTo = Enum.ActuatorRelativeTo.World
+    velocity.MaxForce = math.huge
+    velocity.VectorVelocity = Vector3.zero
+    velocity.Parent = root
+
+    orientation = Instance.new("AlignOrientation")
+    orientation.Attachment0 = attachment
+    orientation.Mode = Enum.OrientationAlignmentMode.OneAttachment
+    orientation.MaxTorque = math.huge
+    orientation.Responsiveness = 15
+    orientation.Parent = root
+
+    flyConnection = RunService.RenderStepped:Connect(function()
+        if not flying or not root.Parent then return end
+
+        local camera = workspace.CurrentCamera
+        local move = hum.MoveDirection
+
+        -- Camera-relative joystick movement
+        local cameraLook = camera.CFrame.LookVector
+        local cameraRight = camera.CFrame.RightVector
+
+        local direction =
+            cameraRight * move:Dot(Vector3.new(cameraRight.X, 0, cameraRight.Z).Unit)
+            + cameraLook * move:Dot(Vector3.new(cameraLook.X, 0, cameraLook.Z).Unit)
+
+        if move.Magnitude > 0.05 then
+            direction = camera.CFrame:VectorToWorldSpace(
+                Vector3.new(
+                    move:Dot(camera.CFrame.RightVector),
+                    move:Dot(camera.CFrame.UpVector),
+                    move:Dot(camera.CFrame.LookVector)
+                )
+            )
+        else
+            direction = Vector3.zero
+        end
+
+        velocity.VectorVelocity = direction * flySpeed
+
+        -- Keep character upright and facing camera
+        local flatLook = Vector3.new(
+            cameraLook.X, 0, cameraLook.Z
+        )
+
+        if flatLook.Magnitude > 0.01 then
+            orientation.CFrame = CFrame.lookAt(
+                Vector3.zero, flatLook.Unit
+            )
+        end
+    end)
 end
-
-RunService.RenderStepped:Connect(function()
-    if not flying or not flyVelocity then return end
-
-    local character = player.Character
-    local hum = character and character:FindFirstChildOfClass("Humanoid")
-
-    if not hum then return end
-
-    local camera = workspace.CurrentCamera
-    local move = hum.MoveDirection
-
-    local direction = Vector3.zero
-
-    if move.Magnitude > 0 then
-        direction = camera.CFrame.LookVector * move.Magnitude
-    end
-
-    flyVelocity.VectorVelocity = direction * flySpeed
-end)
 
 flyButton.Activated:Connect(function()
     flying = not flying
