@@ -12,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 -- Clean up a previous instance before loading again.
 if getgenv and getgenv().WTY then
 	local old = getgenv().WTY
+	if old.Restore then pcall(old.Restore) end
 	if old.Gui then old.Gui:Destroy() end
 	for _, connection in ipairs(old.Connections or {}) do
 		pcall(function() connection:Disconnect() end)
@@ -38,6 +39,8 @@ local state = {
 	jumpBoost = false,
 	fly = false,
 	noclip = false,
+	invisible = false,
+	godmode = false,
 	infJump = false,
 	gravity = false,
 	flySpeed = 55,
@@ -101,7 +104,7 @@ local main = make("Frame", {
 	Name = "MovementPanel",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.new(0.5, 0, 0.5, 0),
-	Size = UDim2.fromOffset(330, 452),
+	Size = UDim2.fromOffset(330, 540),
 	BackgroundColor3 = COLORS.bg,
 	BorderSizePixel = 0,
 }, gui)
@@ -346,16 +349,29 @@ local function createValueToggle(title, key, order, startValue, callback)
 	return toggle
 end
 
+local function applyWalkSpeed()
+	if humanoid then
+		humanoid.WalkSpeed = state.speed
+	end
+end
+
 local speedToggle = createValueToggle("Walk Speed", "speedBoost", 1, 50, function(enabled, value)
 	state.speedValue = value
 	state.speed = enabled and value or 16
-	if humanoid then humanoid.WalkSpeed = state.speed end
+	applyWalkSpeed()
 end)
+
+local function applyJumpPower()
+	if humanoid then
+		humanoid.UseJumpPower = true
+		humanoid.JumpPower = state.jump
+	end
+end
 
 local jumpToggle = createValueToggle("Jump Power", "jumpBoost", 2, 100, function(enabled, value)
 	state.jumpValue = value
 	state.jump = enabled and value or 50
-	if humanoid then humanoid.JumpPower = state.jump end
+	applyJumpPower()
 end)
 
 local bodyVelocity
@@ -383,8 +399,13 @@ local function stopFly()
 	end
 end
 
-local flyToggle = createToggle("Fly  ·  Camera", "fly", 3, function(enabled)
-	if enabled then startFly() else stopFly() end
+local flyToggle = createValueToggle("Fly Speed", "fly", 3, 55, function(enabled, value)
+	state.flySpeed = value
+	if enabled then
+		if not bodyVelocity then startFly() end
+	else
+		stopFly()
+	end
 end)
 
 local function setNoclip(enabled)
@@ -397,9 +418,74 @@ end
 
 local noclipToggle = createToggle("Noclip", "noclip", 4, setNoclip)
 
-local infJumpToggle = createToggle("Infinite Jump", "infJump", 5, function(_) end)
+local originalPartModifiers = {}
+local originalDisplayDistanceType
+local function setInvisibility(enabled)
+	if not character then return end
 
-local gravityToggle = createToggle("Low Gravity", "gravity", 6, function(enabled)
+	if enabled then
+		for _, object in ipairs(character:GetDescendants()) do
+			if object:IsA("BasePart") then
+				if originalPartModifiers[object] == nil then
+					originalPartModifiers[object] = object.LocalTransparencyModifier
+				end
+				object.LocalTransparencyModifier = 1
+			end
+		end
+		if humanoid then
+			if originalDisplayDistanceType == nil then
+				originalDisplayDistanceType = humanoid.DisplayDistanceType
+			end
+			humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		end
+	else
+		for part, modifier in pairs(originalPartModifiers) do
+			pcall(function()
+				if part.Parent then part.LocalTransparencyModifier = modifier end
+			end)
+		end
+		originalPartModifiers = {}
+		if humanoid and originalDisplayDistanceType then
+			humanoid.DisplayDistanceType = originalDisplayDistanceType
+		end
+		originalDisplayDistanceType = nil
+	end
+end
+
+local invisibleToggle = createToggle("Invisible", "invisible", 5, setInvisibility)
+
+local originalBreakJointsOnDeath
+local originalRequiresNeck
+local function setGodmode(enabled)
+	if not humanoid then return end
+
+	if enabled then
+		if originalBreakJointsOnDeath == nil then
+			originalBreakJointsOnDeath = humanoid.BreakJointsOnDeath
+		end
+		if originalRequiresNeck == nil then
+			originalRequiresNeck = humanoid.RequiresNeck
+		end
+		humanoid.BreakJointsOnDeath = false
+		humanoid.RequiresNeck = false
+		humanoid.Health = humanoid.MaxHealth
+	else
+		if originalBreakJointsOnDeath ~= nil then
+			humanoid.BreakJointsOnDeath = originalBreakJointsOnDeath
+		end
+		if originalRequiresNeck ~= nil then
+			humanoid.RequiresNeck = originalRequiresNeck
+		end
+		originalBreakJointsOnDeath = nil
+		originalRequiresNeck = nil
+	end
+end
+
+local godmodeToggle = createToggle("Godmode", "godmode", 6, setGodmode)
+
+local infJumpToggle = createToggle("Infinite Jump", "infJump", 7, function(_) end)
+
+local gravityToggle = createToggle("Low Gravity", "gravity", 8, function(enabled)
 	workspace.Gravity = enabled and 65 or originalGravity
 end)
 
@@ -412,7 +498,7 @@ local resetButton = make("TextButton", {
 	TextColor3 = COLORS.muted,
 	TextSize = 10,
 	AutoButtonColor = false,
-	LayoutOrder = 7,
+	LayoutOrder = 9,
 }, body)
 corner(resetButton, 10)
 stroke(resetButton, COLORS.stroke, 0.45)
@@ -425,10 +511,13 @@ end)
 resetButton.Activated:Connect(function()
 	speedToggle:SetValue(50)
 	jumpToggle:SetValue(100)
+	flyToggle:SetValue(55)
 	speedToggle:Set(false)
 	jumpToggle:Set(false)
 	flyToggle:Set(false)
 	noclipToggle:Set(false)
+	invisibleToggle:Set(false)
+	godmodeToggle:Set(false)
 	infJumpToggle:Set(false)
 	gravityToggle:Set(false)
 end)
@@ -570,13 +659,37 @@ connections[#connections + 1] = RunService.RenderStepped:Connect(function()
 	end
 end)
 
+-- Reapply movement values after game scripts have had a chance to override them.
+connections[#connections + 1] = RunService.Heartbeat:Connect(function()
+	if state.invisible and character then
+		setInvisibility(true)
+	end
+	if state.godmode and humanoid then
+		setGodmode(true)
+	end
+	if humanoid then
+		if state.speedBoost and humanoid.WalkSpeed ~= state.speed then
+			applyWalkSpeed()
+		end
+		if state.jumpBoost and (not humanoid.UseJumpPower or humanoid.JumpPower ~= state.jump) then
+			applyJumpPower()
+		end
+	end
+end)
+
 local function onCharacterAdded(newCharacter)
 	character = newCharacter
 	humanoid = character:WaitForChild("Humanoid")
 	rootPart = character:WaitForChild("HumanoidRootPart")
-	humanoid.WalkSpeed = state.speed
-	humanoid.JumpPower = state.jump
+	originalPartModifiers = {}
+	originalDisplayDistanceType = nil
+	originalBreakJointsOnDeath = nil
+	originalRequiresNeck = nil
+	applyWalkSpeed()
+	applyJumpPower()
 	if state.noclip then setNoclip(true) end
+	if state.invisible then setInvisibility(true) end
+	if state.godmode then setGodmode(true) end
 	if state.fly then startFly() end
 end
 connections[#connections + 1] = player.CharacterAdded:Connect(onCharacterAdded)
@@ -586,6 +699,10 @@ getgenv().WTY = {
 	Connections = connections,
 	OriginalGravity = originalGravity,
 	State = state,
+	Restore = function()
+		setInvisibility(false)
+		setGodmode(false)
+	end,
 }
 
 print("[WTY] Loaded. Right Shift or tap WTY to toggle the GUI.")
