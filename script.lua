@@ -9,12 +9,12 @@ local function loadWindUI()
 			return loadstring(game:HttpGet(url))()
 		end)
 		if ok and type(res) == "table" then
-			print("[Venice Hub] library: " .. url)
+			print("[WTY HUB] library: " .. url)
 			return res
 		end
-		warn("[Venice Hub] failed: " .. url .. " -> " .. tostring(res))
+		warn("[WTY HUB] failed: " .. url .. " -> " .. tostring(res))
 	end
-	error("[Venice Hub] WindUI could not load")
+	error("[WTY HUB] WindUI could not load")
 end
 
 local WindUI = loadWindUI()
@@ -31,6 +31,10 @@ local Camera = workspace.CurrentCamera
 local KEY = "WOWEYZOWEY"
 local DISCORD = "https://discord.gg/4XuWABbY7"
 local KEY_FILE = "VeniceHub/key.txt"
+
+local function copyText(text)
+	pcall(function() setclipboard(text) end)
+end
 
 ------------------------------------------------
 -- Key storage
@@ -57,9 +61,6 @@ end
 -- Hub
 ------------------------------------------------
 local function buildHub()
-	------------------------------------------------
-	-- Shared
-	------------------------------------------------
 	local state = { WalkSpeed = 16, JumpPower = 50, FlySpeed = 60 }
 
 	local function getHumanoid()
@@ -89,9 +90,9 @@ local function buildHub()
 	end
 
 	local Window = WindUI:CreateWindow({
-		Title = "Venice Hub",
+		Title = "WTY HUB",
 		Author = "universal menu",
-		Folder = "VeniceHub",
+		Folder = "WTYHub",
 		Icon = "solar:folder-2-bold-duotone",
 		Theme = "Dark",
 		Size = UDim2.fromOffset(600, 460),
@@ -99,17 +100,13 @@ local function buildHub()
 
 	pcall(function() Window:SetToggleKey(Enum.KeyCode.RightShift) end)
 
-	------------------------------------------------
-	-- Lightning blue skin
-	------------------------------------------------
 	local function paintSkin()
 		local pg = LocalPlayer:FindFirstChild("PlayerGui")
 		if not pg then return end
 		local gui
 		for _, obj in ipairs(pg:GetChildren()) do
-			if obj:IsA("ScreenGui") and (obj.Name:lower():find("wind") or obj.Name:lower():find("hub")) then
+			if obj:IsA("ScreenGui") and obj.Name ~= "WTYKeyGate" and obj.Name ~= "VeniceTouchControls" and obj.Name ~= "VeniceESP" then
 				gui = obj
-				break
 			end
 		end
 		if not gui then return end
@@ -148,9 +145,6 @@ local function buildHub()
 
 	task.delay(1, paintSkin)
 
-	------------------------------------------------
-	-- Touch GUI
-	------------------------------------------------
 	local touchGui
 	local flyPad
 	local touchDirs = { Fwd = false, Back = false, Left = false, Right = false, Up = false, Down = false }
@@ -243,9 +237,6 @@ local function buildHub()
 		end
 	end
 
-	------------------------------------------------
-	-- Fly (anchored)
-	------------------------------------------------
 	local flyEnabled, flyConn, flyRoot = false, nil, nil
 
 	local function stopFly()
@@ -314,9 +305,6 @@ local function buildHub()
 		end)
 	end
 
-	------------------------------------------------
-	-- Noclip / Infinite jump
-	------------------------------------------------
 	local noclipConn
 	local function startNoclip()
 		noclipConn = RunService.Stepped:Connect(function()
@@ -348,9 +336,6 @@ local function buildHub()
 		end
 	end
 
-	------------------------------------------------
-	-- ESP
-	------------------------------------------------
 	local esp = { Enabled = false, Boxes = true, Names = true, Health = true, Tracers = false, Distance = true }
 	local espData = {}
 	local espConn, espGui, espAddedConn
@@ -382,7 +367,7 @@ local function buildHub()
 		local d = {}
 
 		local hl = Instance.new("Highlight")
-		hl.Name = "VeniceESP"
+		hl.Name = "WTYESP"
 		hl.Adornee = char
 		hl.FillColor = Color3.fromRGB(56, 168, 255)
 		hl.FillTransparency = 0.75
@@ -393,7 +378,7 @@ local function buildHub()
 		d.highlight = hl
 
 		local bb = Instance.new("BillboardGui")
-		bb.Name = "VeniceESPText"
+		bb.Name = "WTYESPText"
 		bb.Adornee = anchor
 		bb.Size = UDim2.fromOffset(160, 54)
 		bb.StudsOffset = Vector3.new(0, 2.6, 0)
@@ -456,7 +441,6 @@ local function buildHub()
 			if d.name then d.name.Visible = esp.Names end
 			if d.healthBg then d.healthBg.Visible = esp.Health end
 			if d.distance then d.distance.Visible = esp.Distance end
-			if d.tracer then d.tracer.Visible = esp.Tracers end
 		end
 	end
 
@@ -489,19 +473,6 @@ local function buildHub()
 					local dist = (Camera.CFrame.Position - hrp.Position).Magnitude
 					d.distance.Text = string.format("%dm", math.floor(dist))
 				end
-				if d.tracer and esp.Tracers then
-					local sp = Camera:WorldToViewportPoint(hrp.Position)
-					local origin = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y)
-					local delta = Vector2.new(sp.X, sp.Y) - origin
-					d.tracer.Visible = true
-					d.tracer.Position = UDim2.fromOffset(origin.X, origin.Y)
-					d.tracer.Size = UDim2.fromOffset(delta.Magnitude, 1)
-					d.tracer.Rotation = math.deg(math.atan2(delta.Y, delta.X))
-				elseif d.tracer then
-					d.tracer.Visible = false
-				end
-			elseif d.tracer then
-				d.tracer.Visible = false
 			end
 		end
 	end
@@ -553,9 +524,6 @@ local function buildHub()
 		end
 	end
 
-	------------------------------------------------
-	-- Lighting
-	------------------------------------------------
 	local lightDefaults = {
 		Brightness = Lighting.Brightness,
 		Ambient = Lighting.Ambient,
@@ -580,9 +548,6 @@ local function buildHub()
 		end
 	end
 
-	------------------------------------------------
-	-- Teleport
-	------------------------------------------------
 	local waypoints = {}
 
 	local function teleportTo(vec)
@@ -603,9 +568,6 @@ local function buildHub()
 		end
 	end)
 
-	------------------------------------------------
-	-- UI
-	------------------------------------------------
 	local MainTab = Window:Tab({ Title = "Main", Icon = "solar:home-2-bold" })
 	local MoveTab = Window:Tab({ Title = "Movement", Icon = "solar:square-transfer-horizontal-bold" })
 	local VisualTab = Window:Tab({ Title = "Visuals", Icon = "solar:eye-bold" })
@@ -613,7 +575,7 @@ local function buildHub()
 	local WorldTab = Window:Tab({ Title = "World", Icon = "solar:globus-bold" })
 	local UtilTab = Window:Tab({ Title = "Utility", Icon = "solar:settings-bold" })
 
-	local MainSection = MainTab:Section({ Title = "Venice Hub", Box = true, BoxBorder = true, Opened = true })
+	local MainSection = MainTab:Section({ Title = "WTY HUB", Box = true, BoxBorder = true, Opened = true })
 	MainSection:Paragraph({
 		Title = "Universal menu",
 		Desc = "RightShift toggles the UI. Everything is client-side.",
@@ -624,7 +586,7 @@ local function buildHub()
 		Title = "Copy Game ID",
 		Justify = "Center",
 		Callback = function()
-			setclipboard(tostring(game.PlaceId))
+			copyText(tostring(game.PlaceId))
 			notify("Copied", "PlaceId copied")
 		end,
 	})
@@ -633,7 +595,7 @@ local function buildHub()
 		Title = "Copy Discord Invite",
 		Justify = "Center",
 		Callback = function()
-			setclipboard(DISCORD)
+			copyText(DISCORD)
 			notify("Copied", "Discord invite copied")
 		end,
 	})
@@ -711,46 +673,10 @@ local function buildHub()
 		end,
 	})
 	EspSection:Space()
-	EspSection:Toggle({
-		Title = "Boxes",
-		Value = true,
-		Callback = function(v)
-			esp.Boxes = v
-			applyESPToggles()
-		end,
-	})
-	EspSection:Toggle({
-		Title = "Names",
-		Value = true,
-		Callback = function(v)
-			esp.Names = v
-			applyESPToggles()
-		end,
-	})
-	EspSection:Toggle({
-		Title = "Health",
-		Value = true,
-		Callback = function(v)
-			esp.Health = v
-			applyESPToggles()
-		end,
-	})
-	EspSection:Toggle({
-		Title = "Distance",
-		Value = true,
-		Callback = function(v)
-			esp.Distance = v
-			applyESPToggles()
-		end,
-	})
-	EspSection:Toggle({
-		Title = "Tracers",
-		Value = false,
-		Callback = function(v)
-			esp.Tracers = v
-			applyESPToggles()
-		end,
-	})
+	EspSection:Toggle({ Title = "Boxes", Value = true, Callback = function(v) esp.Boxes = v applyESPToggles() end })
+	EspSection:Toggle({ Title = "Names", Value = true, Callback = function(v) esp.Names = v applyESPToggles() end })
+	EspSection:Toggle({ Title = "Health", Value = true, Callback = function(v) esp.Health = v applyESPToggles() end })
+	EspSection:Toggle({ Title = "Distance", Value = true, Callback = function(v) esp.Distance = v applyESPToggles() end })
 
 	local LightSection = VisualTab:Section({ Title = "Lighting", Box = true, BoxBorder = true, Opened = true })
 	LightSection:Toggle({
@@ -904,7 +830,7 @@ local function buildHub()
 		Title = "Copy Job ID",
 		Justify = "Center",
 		Callback = function()
-			setclipboard(game.JobId)
+			copyText(game.JobId)
 			notify("Copied", "JobId copied")
 		end,
 	})
@@ -922,89 +848,172 @@ local function buildHub()
 		end,
 	})
 
-	notify("Venice Hub", "Loaded. RightShift toggles the menu.")
-	print("[Venice Hub] built")
+	notify("WTY HUB", "Loaded. RightShift toggles the menu.")
+	print("[WTY HUB] built")
 end
 
 ------------------------------------------------
--- Key gate
+-- Key gate (plain GUI)
 ------------------------------------------------
 local function startKeyGate()
-	local entered = ""
+	local pg = LocalPlayer:FindFirstChild("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui")
 
-	local KeyWindow = WindUI:CreateWindow({
-		Title = "Venice Hub — Key System",
-		Author = "enter your key",
-		Folder = "VeniceHub",
-		Icon = "solar:key-bold",
-		Theme = "Dark",
-		Size = UDim2.fromOffset(440, 340),
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "WTYKeyGate"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 1000
+	gui.Parent = pg
+
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.fromOffset(420, 310)
+	frame.Position = UDim2.fromScale(0.5, 0.5)
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	frame.BorderSizePixel = 0
+	frame.Parent = gui
+
+	local grad = Instance.new("UIGradient")
+	grad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(4, 14, 30)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(11, 63, 143)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(56, 168, 255)),
 	})
+	grad.Rotation = 135
+	grad.Parent = frame
 
-	local Tab = KeyWindow:Tab({ Title = "Key", Icon = "solar:key-bold" })
-	local Section = Tab:Section({ Title = "Access", Box = true, BoxBorder = true, Opened = true })
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 12)
+	corner.Parent = frame
 
-	Section:Paragraph({
-		Title = "This hub is key locked",
-		Desc = "Paste your key below and press Submit.",
-		TextSize = 14,
-	})
-	Section:Space()
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(108, 200, 255)
+	stroke.Transparency = 0.4
+	stroke.Thickness = 1.5
+	stroke.Parent = frame
 
-	Section:Input({
-		Title = "Key",
-		Placeholder = "WOWEYZOWEY",
-		Callback = function(v)
-			entered = v
-		end,
-	})
-	Section:Space()
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -30, 0, 34)
+	title.Position = UDim2.fromOffset(15, 16)
+	title.BackgroundTransparency = 1
+	title.Text = "WTY HUB"
+	title.TextColor3 = Color3.fromRGB(255, 255, 255)
+	title.TextSize = 24
+	title.Font = Enum.Font.GothamBlack
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Parent = frame
 
-	Section:Button({
-		Title = "Submit",
-		Justify = "Center",
-		Callback = function()
-			if entered == KEY then
-				saveKey()
-				KeyWindow:Destroy()
-				task.wait(0.15)
-				buildHub()
-			else
-				WindUI:Notify({
-					Title = "Invalid key",
-					Content = "Copy the key from our Discord",
-					Icon = "x",
-					Duration = 4,
-				})
-			end
-		end,
-	})
-	Section:Space()
+	local sub = Instance.new("TextLabel")
+	sub.Size = UDim2.new(1, -30, 0, 30)
+	sub.Position = UDim2.fromOffset(15, 50)
+	sub.BackgroundTransparency = 1
+	sub.Text = "Key locked — join the Discord to get access"
+	sub.TextColor3 = Color3.fromRGB(190, 220, 245)
+	sub.TextSize = 13
+	sub.Font = Enum.Font.Gotham
+	sub.TextXAlignment = Enum.TextXAlignment.Left
+	sub.Parent = frame
 
-	Section:Button({
-		Title = "Get Key — Copy Discord Invite",
-		Justify = "Center",
-		Callback = function()
-			setclipboard(DISCORD)
-			WindUI:Notify({
-				Title = "Copied",
-				Content = DISCORD,
-				Icon = "copy",
-				Duration = 5,
-			})
-		end,
-	})
+	local box = Instance.new("TextBox")
+	box.Size = UDim2.new(1, -30, 0, 40)
+	box.Position = UDim2.fromOffset(15, 90)
+	box.BackgroundColor3 = Color3.fromRGB(10, 24, 46)
+	box.BackgroundTransparency = 0.15
+	box.BorderSizePixel = 0
+	box.TextColor3 = Color3.fromRGB(235, 245, 255)
+	box.PlaceholderText = "Paste your key"
+	box.PlaceholderColor3 = Color3.fromRGB(140, 175, 210)
+	box.Text = ""
+	box.TextSize = 16
+	box.Font = Enum.Font.Gotham
+	box.ClearTextOnFocus = false
+	box.Parent = frame
 
-	Section:Space()
-	Section:Paragraph({
-		Title = DISCORD,
-		Desc = "Key: WOWEYZOWEY",
-		TextSize = 13,
-	})
+	local boxCorner = Instance.new("UICorner")
+	boxCorner.CornerRadius = UDim.new(0, 8)
+	boxCorner.Parent = box
+
+	local boxPad = Instance.new("UIPadding")
+	boxPad.PaddingLeft = UDim.new(0, 10)
+	boxPad.PaddingRight = UDim.new(0, 10)
+	boxPad.Parent = box
+
+	local function makeAction(text, y, color)
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.new(1, -30, 0, 42)
+		btn.Position = UDim2.fromOffset(15, y)
+		btn.BackgroundColor3 = color
+		btn.BorderSizePixel = 0
+		btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		btn.Text = text
+		btn.TextSize = 15
+		btn.Font = Enum.Font.GothamBold
+		btn.AutoButtonColor = false
+		btn.Parent = frame
+
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 8)
+		c.Parent = btn
+		return btn
+	end
+
+	local submit = makeAction("Submit Key", 142, Color3.fromRGB(24, 110, 220))
+	local getKey = makeAction("Get Key — Join Discord", 194, Color3.fromRGB(20, 40, 70))
+
+	local status = Instance.new("TextLabel")
+	status.Size = UDim2.new(1, -30, 0, 20)
+	status.Position = UDim2.fromOffset(15, 244)
+	status.BackgroundTransparency = 1
+	status.Text = ""
+	status.TextColor3 = Color3.fromRGB(255, 140, 140)
+	status.TextSize = 13
+	status.Font = Enum.Font.Gotham
+	status.TextXAlignment = Enum.TextXAlignment.Left
+	status.Parent = frame
+
+	local link = Instance.new("TextButton")
+	link.Size = UDim2.new(1, -30, 0, 20)
+	link.Position = UDim2.fromOffset(15, 270)
+	link.BackgroundTransparency = 1
+	link.Text = DISCORD
+	link.TextColor3 = Color3.fromRGB(150, 205, 255)
+	link.TextSize = 13
+	link.Font = Enum.Font.GothamMedium
+	link.TextXAlignment = Enum.TextXAlignment.Left
+	link.Parent = frame
+
+	local function submitKey()
+		local typed = (box.Text or ""):gsub("%s+", "")
+		if typed == KEY then
+			saveKey()
+			gui:Destroy()
+			task.wait(0.1)
+			buildHub()
+		else
+			status.Text = "Invalid key"
+		end
+	end
+
+	submit.MouseButton1Click:Connect(submitKey)
+	box.FocusLost:Connect(function(enterPressed)
+		if enterPressed then submitKey() end
+	end)
+
+	getKey.MouseButton1Click:Connect(function()
+		copyText(DISCORD)
+		status.TextColor3 = Color3.fromRGB(140, 255, 180)
+		status.Text = "Invite copied — join to get the key"
+	end)
+
+	link.MouseButton1Click:Connect(function()
+		copyText(DISCORD)
+		status.TextColor3 = Color3.fromRGB(140, 255, 180)
+		status.Text = "Invite copied — join to get the key"
+	end)
 end
 
 if hasSavedKey() then
-	print("[Venice Hub] saved key found, skipping gate")
+	print("[WTY HUB] saved key found, skipping gate")
 	buildHub()
 else
 	startKeyGate()
