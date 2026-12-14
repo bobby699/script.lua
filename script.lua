@@ -1,4 +1,7 @@
--- WindUI loader (mirrors)
+-- WTY HUB v1.1
+local VERSION = "1.1"
+print("[WTY HUB] v" .. VERSION .. " starting")
+
 local function loadWindUI()
 	local urls = {
 		"https://raw.githubusercontent.com/Footagesus/WindUI/main/dist/main.lua",
@@ -30,31 +33,9 @@ local Camera = workspace.CurrentCamera
 
 local KEY = "WOWEYZOWEY"
 local DISCORD = "https://discord.gg/4XuWABbY7"
-local KEY_FILE = "VeniceHub/key.txt"
 
 local function copyText(text)
 	pcall(function() setclipboard(text) end)
-end
-
-------------------------------------------------
--- Key storage
-------------------------------------------------
-local function hasSavedKey()
-	if not (isfile and readfile) then return false end
-	local ok, content = pcall(function()
-		return readfile(KEY_FILE)
-	end)
-	return ok and content == KEY
-end
-
-local function saveKey()
-	if not (writefile and isfolder and makefolder) then return end
-	pcall(function()
-		if not isfolder("VeniceHub") then
-			makefolder("VeniceHub")
-		end
-		writefile(KEY_FILE, KEY)
-	end)
 end
 
 ------------------------------------------------
@@ -90,12 +71,23 @@ local function buildHub()
 	end
 
 	local Window = WindUI:CreateWindow({
-		Title = "WTY HUB",
-		Author = "universal menu",
+		Title = "WTY HUB  |  v" .. VERSION,
+		Author = "WTY HUB",
 		Folder = "WTYHub",
 		Icon = "solar:folder-2-bold-duotone",
 		Theme = "Dark",
 		Size = UDim2.fromOffset(600, 460),
+		OpenButton = {
+			Title = "WTY HUB",
+			Enabled = true,
+			Draggable = true,
+			OnlyMobile = false,
+			Scale = 0.5,
+			Color = ColorSequence.new(
+				Color3.fromRGB(24, 110, 220),
+				Color3.fromRGB(108, 200, 255)
+			),
+		},
 	})
 
 	pcall(function() Window:SetToggleKey(Enum.KeyCode.RightShift) end)
@@ -336,7 +328,7 @@ local function buildHub()
 		end
 	end
 
-	local esp = { Enabled = false, Boxes = true, Names = true, Health = true, Tracers = false, Distance = true }
+	local esp = { Enabled = false, Boxes = true, Names = true, Health = true, Distance = true }
 	local espData = {}
 	local espConn, espGui, espAddedConn
 
@@ -568,18 +560,18 @@ local function buildHub()
 		end
 	end)
 
-	local MainTab = Window:Tab({ Title = "Main", Icon = "solar:home-2-bold" })
+	local MainTab = Window:Tab({ Title = "WTY HUB", Icon = "solar:home-2-bold" })
 	local MoveTab = Window:Tab({ Title = "Movement", Icon = "solar:square-transfer-horizontal-bold" })
 	local VisualTab = Window:Tab({ Title = "Visuals", Icon = "solar:eye-bold" })
 	local TpTab = Window:Tab({ Title = "Teleport", Icon = "solar:map-point-bold" })
 	local WorldTab = Window:Tab({ Title = "World", Icon = "solar:globus-bold" })
 	local UtilTab = Window:Tab({ Title = "Utility", Icon = "solar:settings-bold" })
 
-	local MainSection = MainTab:Section({ Title = "WTY HUB", Box = true, BoxBorder = true, Opened = true })
+	local MainSection = MainTab:Section({ Title = "WTY HUB  v" .. VERSION, Box = true, BoxBorder = true, Opened = true })
 	MainSection:Paragraph({
-		Title = "Universal menu",
-		Desc = "RightShift toggles the UI. Everything is client-side.",
-		TextSize = 15,
+		Title = "WTY HUB",
+		Desc = "Universal menu by WTY. RightShift toggles the UI.",
+		TextSize = 16,
 	})
 	MainSection:Space()
 	MainSection:Button({
@@ -848,12 +840,12 @@ local function buildHub()
 		end,
 	})
 
-	notify("WTY HUB", "Loaded. RightShift toggles the menu.")
-	print("[WTY HUB] built")
+	notify("WTY HUB", "Loaded v" .. VERSION .. ". RightShift toggles the menu.")
+	print("[WTY HUB] built v" .. VERSION)
 end
 
 ------------------------------------------------
--- Key gate (plain GUI)
+-- Key gate
 ------------------------------------------------
 local function startKeyGate()
 	local pg = LocalPlayer:FindFirstChild("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui")
@@ -862,11 +854,11 @@ local function startKeyGate()
 	gui.Name = "WTYKeyGate"
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = true
-	gui.DisplayOrder = 1000
+	gui.DisplayOrder = 10000
 	gui.Parent = pg
 
 	local frame = Instance.new("Frame")
-	frame.Size = UDim2.fromOffset(420, 310)
+	frame.Size = UDim2.fromOffset(420, 330)
 	frame.Position = UDim2.fromScale(0.5, 0.5)
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	frame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
@@ -893,30 +885,42 @@ local function startKeyGate()
 	stroke.Parent = frame
 
 	local title = Instance.new("TextLabel")
-	title.Size = UDim2.new(1, -30, 0, 34)
-	title.Position = UDim2.fromOffset(15, 16)
+	title.Size = UDim2.new(1, -30, 0, 38)
+	title.Position = UDim2.fromOffset(15, 14)
 	title.BackgroundTransparency = 1
 	title.Text = "WTY HUB"
 	title.TextColor3 = Color3.fromRGB(255, 255, 255)
-	title.TextSize = 24
+	title.TextSize = 30
 	title.Font = Enum.Font.GothamBlack
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.Parent = frame
 
 	local sub = Instance.new("TextLabel")
 	sub.Size = UDim2.new(1, -30, 0, 30)
-	sub.Position = UDim2.fromOffset(15, 50)
+	sub.Position = UDim2.fromOffset(15, 54)
 	sub.BackgroundTransparency = 1
-	sub.Text = "Key locked — join the Discord to get access"
-	sub.TextColor3 = Color3.fromRGB(190, 220, 245)
+	sub.Text = "KEY SYSTEM  •  v" .. VERSION
+	sub.TextColor3 = Color3.fromRGB(150, 205, 255)
 	sub.TextSize = 13
-	sub.Font = Enum.Font.Gotham
+	sub.Font = Enum.Font.GothamBold
 	sub.TextXAlignment = Enum.TextXAlignment.Left
 	sub.Parent = frame
 
+	local hint = Instance.new("TextLabel")
+	hint.Size = UDim2.new(1, -30, 0, 26)
+	hint.Position = UDim2.fromOffset(15, 84)
+	hint.BackgroundTransparency = 1
+	hint.Text = "Join the Discord below to get a key, then paste it here."
+	hint.TextColor3 = Color3.fromRGB(195, 222, 245)
+	hint.TextSize = 13
+	hint.Font = Enum.Font.Gotham
+	hint.TextWrapped = true
+	hint.TextXAlignment = Enum.TextXAlignment.Left
+	hint.Parent = frame
+
 	local box = Instance.new("TextBox")
-	box.Size = UDim2.new(1, -30, 0, 40)
-	box.Position = UDim2.fromOffset(15, 90)
+	box.Size = UDim2.new(1, -30, 0, 42)
+	box.Position = UDim2.fromOffset(15, 118)
 	box.BackgroundColor3 = Color3.fromRGB(10, 24, 46)
 	box.BackgroundTransparency = 0.15
 	box.BorderSizePixel = 0
@@ -940,7 +944,7 @@ local function startKeyGate()
 
 	local function makeAction(text, y, color)
 		local btn = Instance.new("TextButton")
-		btn.Size = UDim2.new(1, -30, 0, 42)
+		btn.Size = UDim2.new(1, -30, 0, 44)
 		btn.Position = UDim2.fromOffset(15, y)
 		btn.BackgroundColor3 = color
 		btn.BorderSizePixel = 0
@@ -957,12 +961,12 @@ local function startKeyGate()
 		return btn
 	end
 
-	local submit = makeAction("Submit Key", 142, Color3.fromRGB(24, 110, 220))
-	local getKey = makeAction("Get Key — Join Discord", 194, Color3.fromRGB(20, 40, 70))
+	local submit = makeAction("Submit Key", 172, Color3.fromRGB(24, 110, 220))
+	local getKey = makeAction("Get Key — Join Discord", 224, Color3.fromRGB(20, 40, 70))
 
 	local status = Instance.new("TextLabel")
 	status.Size = UDim2.new(1, -30, 0, 20)
-	status.Position = UDim2.fromOffset(15, 244)
+	status.Position = UDim2.fromOffset(15, 274)
 	status.BackgroundTransparency = 1
 	status.Text = ""
 	status.TextColor3 = Color3.fromRGB(255, 140, 140)
@@ -973,23 +977,26 @@ local function startKeyGate()
 
 	local link = Instance.new("TextButton")
 	link.Size = UDim2.new(1, -30, 0, 20)
-	link.Position = UDim2.fromOffset(15, 270)
+	link.Position = UDim2.fromOffset(15, 296)
 	link.BackgroundTransparency = 1
 	link.Text = DISCORD
 	link.TextColor3 = Color3.fromRGB(150, 205, 255)
 	link.TextSize = 13
-	link.Font = Enum.Font.GothamMedium
+	link.Font = Enum.Font.GothamBold
 	link.TextXAlignment = Enum.TextXAlignment.Left
 	link.Parent = frame
 
 	local function submitKey()
 		local typed = (box.Text or ""):gsub("%s+", "")
 		if typed == KEY then
-			saveKey()
 			gui:Destroy()
 			task.wait(0.1)
-			buildHub()
+			local ok, err = pcall(buildHub)
+			if not ok then
+				warn("[WTY HUB] build error: " .. tostring(err))
+			end
 		else
+			status.TextColor3 = Color3.fromRGB(255, 140, 140)
 			status.Text = "Invalid key"
 		end
 	end
@@ -999,22 +1006,16 @@ local function startKeyGate()
 		if enterPressed then submitKey() end
 	end)
 
-	getKey.MouseButton1Click:Connect(function()
+	local function copyInvite()
 		copyText(DISCORD)
 		status.TextColor3 = Color3.fromRGB(140, 255, 180)
 		status.Text = "Invite copied — join to get the key"
-	end)
+	end
 
-	link.MouseButton1Click:Connect(function()
-		copyText(DISCORD)
-		status.TextColor3 = Color3.fromRGB(140, 255, 180)
-		status.Text = "Invite copied — join to get the key"
-	end)
+	getKey.MouseButton1Click:Connect(copyInvite)
+	link.MouseButton1Click:Connect(copyInvite)
+
+	print("[WTY HUB] key gate shown")
 end
 
-if hasSavedKey() then
-	print("[WTY HUB] saved key found, skipping gate")
-	buildHub()
-else
-	startKeyGate()
-end
+startKeyGate()
